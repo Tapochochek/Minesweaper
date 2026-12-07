@@ -1,8 +1,6 @@
-use std::{cell, fmt::format, io};
+use std::io;
 
 use rand::{RngExt, rng};
-
-use crate::Cell::Mine;
 
 #[derive(Clone,PartialEq)]
 enum Cell{
