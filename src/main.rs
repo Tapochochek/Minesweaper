@@ -1,4 +1,4 @@
-use std::{cell, io};
+use std::{cell, fmt::format, io};
 
 use rand::{RngExt, rng};
 
@@ -11,12 +11,20 @@ enum Cell{
     Free
 }
 
-
-
 fn main() {
     let map = generate_map(9, 9, 10);
     let mut mask_map = vec![vec![String::from("# ");9];9];
-    
+
+    for i in 0..9{
+        println!();
+        for j in 0..9{
+            match map[i][j] {
+                Cell::Free => print!("· "),
+                Cell::Number(num) => print!("{num} "),
+                Cell::Mine => print!("* ")
+            }
+        }
+    }
 
     loop{
         for i in 0..9{
@@ -38,20 +46,14 @@ fn main() {
             Err(_) => break
         };
         match map[x][y] {
-            Cell::Free => mask_map[x][y] = format!("· "),
-            Cell::Mine => mask_map[x][y] = format!("* "),
-            Cell::Number(n) => mask_map[x][y] = format!("{} ", n)
+            Cell::Free => reveal_free_cell(&map, &mut mask_map, x, y),
+            Cell::Mine => mask_map[x][y] = String::from("* "),
+            Cell::Number(n) => mask_map[x][y] = format!("{n} ")
         };
         println!("\n");
     }
     
     println!();
-}
-
-
-
-fn generate_mask_map(x_size:usize, y_size:usize){
-    
 }
 
 fn generate_map(x_size:usize, y_size:usize, mine_count:u32)->Vec<Vec<Cell>>{
@@ -66,7 +68,6 @@ fn generate_map(x_size:usize, y_size:usize, mine_count:u32)->Vec<Vec<Cell>>{
             arrangement_numbers(&mut map, x_random as i32, y_random as i32, x_size as i32, y_size as i32);
             i += 1;
         }
- 
     }
     map
 }
@@ -92,4 +93,47 @@ fn arrangement_numbers(map: &mut Vec<Vec<Cell>>, x_coord:i32, y_coord:i32, x_max
     }
 }
 
+//Implementation of iterative DFS
+fn reveal_free_cell(map:&Vec<Vec<Cell>>, mask_map:&mut Vec<Vec<String>>, x_coord:usize, y_coord:usize){
+    if mask_map[x_coord][y_coord] != "# "{  
+        return;
+    }
 
+    let rows = map.len();
+    let cols = map[0].len();
+
+    let mut stack = vec![(x_coord,y_coord)];
+
+    while let Some((row,col)) = stack.pop(){
+        if mask_map[row][col] != "# "{  
+            continue;
+        }
+        match map[row][col] {
+            Cell::Free => mask_map[row][col] = String::from("· "),
+            Cell::Number(num) => mask_map[row][col] = format!("{num} "),
+            Cell::Mine => continue
+        }
+
+        if map[row][col] == Cell::Free{
+            for dr in -1..=1{
+                for dc in -1..=1{
+                    if dr == 0 && dc == 0{
+                        continue;
+                    }
+
+                    if let (Some(nr),Some(nc)) = (
+                        row.checked_add_signed(dr),
+                        col.checked_add_signed(dc),
+                    ){
+                        if nr < rows && nc < cols && mask_map[nr][nc] == "# "{
+                            stack.push((nr,nc));
+                        }
+                    }
+                }
+            }
+        }
+
+    }
+
+
+}
